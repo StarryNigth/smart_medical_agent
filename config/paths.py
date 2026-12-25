@@ -13,7 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 DATA_RAW_DIR = DATA_DIR / "raw"              # 原始爬取数据
 DATA_PROCESSED_DIR = DATA_DIR / "processed"  # 清洗后的结构化数据
-DATA_KG_DIR = DATA_DIR / "kg"                # 知识图谱构建产物
+DATA_KG_DIR = DATA_DIR / "knowledge_graph"   # 知识图谱抽取/构建产物（entities.json / relations.json）
 DATA_INDEXES_DIR = DATA_DIR / "indexes"      # FAISS 向量索引等检索产物
 
 # ===== 模型目录 =====

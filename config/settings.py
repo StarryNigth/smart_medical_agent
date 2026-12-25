@@ -5,6 +5,7 @@
 """
 
 from pathlib import Path
+from typing import Optional
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -61,6 +62,47 @@ class Settings(BaseSettings):
     log_level: str = Field(
         default="INFO",
         description="日志级别：DEBUG / INFO / WARNING / ERROR",
+    )
+
+    # ===== 实体/关系抽取配置（可选）=====
+    # 想让抽取走自部署 vLLM 微调模型时填写三项；全留空则回退主 LLM（.env 的 MODEL_*）
+    extraction_model_base_url: Optional[str] = Field(
+        default=None,
+        description="抽取专用 LLM 基础地址（如 http://<IP>:8000/v1）；留空回退主 LLM",
+    )
+    extraction_model_api_key: Optional[str] = Field(
+        default=None,
+        description="抽取专用 LLM API Key；留空回退主 LLM 的 MODEL_API_KEY",
+    )
+    extraction_model_name: Optional[str] = Field(
+        default=None,
+        description="抽取专用 LLM 模型名（需与 vLLM --served-model-name 一致）；留空回退主 LLM",
+    )
+    extraction_temperature: float = Field(
+        default=0.0,
+        description="抽取温度（结构化抽取建议 0.0，保证输出稳定可复现）",
+    )
+    extraction_max_input_chars: int = Field(
+        default=6000,
+        description="单次抽取输入文本最大字符数（超出截断，控制 token 成本）",
+    )
+    extraction_concurrency: int = Field(
+        default=12,
+        description="批量抽取并发线程数（1=串行；建议 4~12，过高可能触发 LLM 限流）",
+    )
+    extraction_max_retries: int = Field(
+        default=2,
+        description="单条记录 LLM 抽取失败后的最大重试次数（不含首次）",
+    )
+    extraction_retry_delay_seconds: float = Field(
+        default=2.0,
+        description="抽取重试的基础等待秒数（按尝试次数线性递增）",
+    )
+
+    # ===== 知识图谱建图配置（graph_builder）=====
+    graph_batch_size: int = Field(
+        default=500,
+        description="Neo4j 建图每批处理条数（每批一个 session，批内逐条 MERGE 自动提交）",
     )
 
 
