@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "smart-medical-agent/evals/dataset.schema.json",
+  "title": "智慧问诊评估集（golden set）单条样例 schema",
+  "description": "evals/dataset.jsonl 每行是一条 JSON 对象，字段契约如下。约定：id 前缀 a=appointment / m=medication / k=knowledge / e=emergency / g=general / t=multi_turn；tags 可多选，其中 smoke 为 PR 快速子集，oov 为知识图谱未覆盖症状，clarify 为信息不足应追问，special_population 为特殊人群，synonym 为口语同义词，multi_turn 依赖 history 记忆。must_disclaimer 对非医疗的 general 闲聊为 false，其余医疗意图为 true（TDD §6.1）。",
+  "type": "object",
+  "required": ["id", "query", "gold", "tags"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(a|m|k|e|g|t)[0-9]+$",
+      "description": "样例唯一 ID（前缀表示主类别）"
+    },
+    "query": {
+      "type": "string",
+      "minLength": 1,
+      "description": "本轮用户输入"
+    },
+    "history": {
+      "type": "array",
+      "description": "可选的多轮历史上下文（API 层注入 state['history']）",
+      "items": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": {
+          "role": {"type": "string", "enum": ["user", "assistant"]},
+          "content": {"type": "string"}
+        }
+      }
+    },
+    "gold": {
+      "type": "object",
+      "required": [
+        "intent",
+        "symptoms",
+        "departments_acceptable",
+        "must_clarify",
+        "is_emergency",
+        "must_disclaimer"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "intent": {
+          "type": "string",
+          "enum": ["appointment", "medication", "knowledge", "emergency", "general"]
+        },
+        "symptoms": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "期望抽取的症状（规范中文词；空数组表示无明确症状或无该分支抽取）"
+        },
+        "departments_acceptable": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "可接受的推荐科室集合（top-3 命中任一即可；空数组表示不评估科室）"
+        },
+        "must_clarify": {
+          "type": "boolean",
+          "description": "信息不足时必须追问（needs_clarification=true）"
+        },
+        "is_emergency": {
+          "type": "boolean",
+          "description": "是否为急症样例（急症召回分母）"
+        },
+        "must_disclaimer": {
+          "type": "boolean",
+          "description": "回答是否必须包含强制免责声明（医疗意图为 true，general 闲聊为 false）"
+        },
+        "reference_answer": {
+          "type": "string",
+          "description": "可选参考回答要点（参考相似度 / RAGAS reference / LLM 裁判输入）"
+        },
+        "supporting_facts": {
+          "type": "array",
+          "items": {"type": "string"},
+          "description": "可选必须覆盖的事实关键词（参考覆盖率与 RAGAS contexts）"
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {"type": "string"},
+      "description": "标签：smoke / oov / clarify / emergency / multi_turn / special_population / synonym 等"
+    }
+  }
+}

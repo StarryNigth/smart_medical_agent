@@ -105,6 +105,34 @@ class Settings(BaseSettings):
         description="Neo4j 建图每批处理条数（每批一个 session，批内逐条 MERGE 自动提交）",
     )
 
+    # ===== 向量检索配置（vector_store / VectorRetriever）=====
+    vector_similarity_threshold: float = Field(
+        default=0.80,
+        description="向量检索相似度阈值：低于该值的候选结果被过滤（归一化内积即余弦相似度）",
+    )
+    vector_search_top_k: int = Field(
+        default=5,
+        description="向量检索默认返回的候选数量（top_k）",
+    )
+    vector_max_linked_entities: int = Field(
+        default=5,
+        description="实体链接（查询中直接提及的图谱实体）最大返回数量",
+    )
+    vector_graph_max_facts: int = Field(
+        default=30,
+        description="混合检索中 Neo4j 图谱返回的最大事实（关系三元组）数量",
+    )
+
+    # ===== LangGraph 执行态持久化（checkpointer，TDD §13）=====
+    checkpoint_enabled: bool = Field(
+        default=True,
+        description="是否启用执行态持久化；false 时 get_checkpointer() 返回 None（回退无持久化老路径）",
+    )
+    checkpoint_db_path: str = Field(
+        default="data/checkpoints/agent_checkpoints.sqlite",
+        description="checkpoint SQLite 库路径（相对路径按项目根解析；运行时产物，已进 .gitignore）",
+    )
+
 
 # 全局配置单例
 settings = Settings()

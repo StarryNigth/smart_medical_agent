@@ -68,6 +68,7 @@ data/cache/
 # *.npz = semantic_cache.npz 这类二进制数组产物，上面的 *.json 拦不住
 *.npz
 !package.json
+!evals/dataset.schema.json
 
 # ===== 日志和临时文件 =====
 *.log

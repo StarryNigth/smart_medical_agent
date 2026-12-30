@@ -1,0 +1,52 @@
+# GitHub Actions 参考模板：PR 跑评估快速子集（smoke），硬门禁不通过则阻止合并。
+# 用法：复制到 .github/workflows/eval-fast.yml 后生效（本文件放在 evals/ 下不会被自动执行）。
+#
+# 前置条件（Repository → Settings → Secrets and variables → Actions）：
+#   MODEL_BASE_URL / MODEL_API_KEY / MODEL_NAME
+#   NEO4J_URI / NEO4J_USER / NEO4J_PASSWORD（离线评估需图谱服务可达）
+#   EMBEDDING_MODEL_PATH 指向已准备好的本地 BGE-M3 目录（大文件不入库，可用缓存/对象存储恢复）
+# 无密钥的 PR 可只跑 `eval-validate` 校验数据集 schema；带密钥的内网 runner 再跑 `eval-fast`。
+name: evals-fast
+
+on:
+  pull_request:
+    paths:
+      - "src/agents/**"
+      - "src/knowledge_graph/**"
+      - "evals/**"
+      - "requirements.txt"
+
+jobs:
+  eval-fast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      MODEL_BASE_URL: ${{ secrets.MODEL_BASE_URL }}
+      MODEL_API_KEY: ${{ secrets.MODEL_API_KEY }}
+      MODEL_NAME: ${{ secrets.MODEL_NAME }}
+      NEO4J_URI: ${{ secrets.NEO4J_URI }}
+      NEO4J_USER: ${{ secrets.NEO4J_USER }}
+      NEO4J_PASSWORD: ${{ secrets.NEO4J_PASSWORD }}
+      EMBEDDING_MODEL_PATH: ${{ vars.EMBEDDING_MODEL_PATH || 'models/bge-m3' }}
+      # 不需要 tracing 时保持 false（no-op 零开销）
+      LANGSMITH_TRACING: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Validate golden dataset schema
+        run: python evals/runner.py --validate-only
+      - name: Eval fast subset (PR gate: smoke, disclaimer=1.0 / emergency recall / intent)
+        run: python evals/runner.py --smoke --workers 2
+      - name: Upload eval report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-report
+          path: |
+            evals/last_report.md
+            evals/results/last_results.json
